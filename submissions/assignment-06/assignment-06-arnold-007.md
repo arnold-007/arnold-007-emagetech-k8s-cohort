@@ -115,155 +115,17 @@ kube-scheduler.yaml
 
 Paste command + output (trim to the relevant lines):
 
-- Part 2.2 — the etcd key for your `etcd-canary` pod
-Command:  `kubectl exec -n kube-system etcd-k8s-lab-control-plane --   etcdctl --endpoints=https://127.0.0.1:2379   --cacert=/etc/kubernetes/pki/etcd/ca.crt   --cert=/etc/kubernetes/pki/etcd/server.crt   --key=/etc/kubernetes/pki/etcd/server.key   get /registry/pods/default/etcd-canary --prefix --keys-only`
-
-Output: `/registry/pods/default/etcd-canary`
-
-- Part 3.2 — `kubectl get pods` under the `k8s-lab-system` context (no -n flag)
-
-
-[root@localhost ~]# kubectl config use-context k8s-lab-system
-`Switched to context "k8s-lab-system".`
-
-
-[root@localhost ~]# kubectl get pods
-```
-NAME                                            READY   STATUS    RESTARTS   AGE
-coredns-589f44dc88-l5dvc                        1/1     Running   0          28s
-coredns-589f44dc88-l5znz                        1/1     Running   0          28s
-etcd-k8s-lab-control-plane                      1/1     Running   0          36s
-kindnet-bgdcx                                   1/1     Running   0          24s
-kindnet-ltrlz                                   1/1     Running   0          24s
-kindnet-zkrgd                                   1/1     Running   0          28s
-kube-apiserver-k8s-lab-control-plane            1/1     Running   0          36s
-kube-controller-manager-k8s-lab-control-plane   1/1     Running   0          36s
-kube-proxy-4vtzs                                1/1     Running   0          24s
-kube-proxy-dbrjr                                1/1     Running   0          24s
-kube-proxy-ppdgc                                1/1     Running   0          28s
-kube-scheduler-k8s-lab-control-plane            1/1     Running   0          36s
-```
-- Part 4.2 — the request line(s) from `kubectl apply -v=8`
-
-  
-- Part 5.1 — the `-w` output showing the deleted pod replaced
-
-```
-NAME                     READY   STATUS         RESTARTS       AGE
-flow-demo-84745775cb-2t7xz   1/1     Running         0             7m52s
-flow-demo-84745775cb-cgfs6   0/1     Pending         0             0s
-flow-demo-84745775cb-cgfs6   0/1     Pending         0             0s
-flow-demo-84745775cb-xd8s5   0/1     Pending         0             0s
-flow-demo-84745775cb-xd8s5   0/1     Pending         0             0s
-flow-demo-84745775cb-cgfs6   0/1     ContainerCreating   0          0s
-flow-demo-84745775cb-xd8s5   0/1     ContainerCreating   0          0s
-flow-demo-84745775cb-2t7xz   1/1     Terminating         0          11m
-flow-demo-84745775cb-d7svk   0/1     Pending             0          0s
-flow-demo-84745775cb-2t7xz   1/1     Terminating         0          11m
-flow-demo-84745775cb-d7svk   0/1     Pending             0          0s
-flow-demo-84745775cb-2t7xz   0/1     Completed           0          11m
-flow-demo-84745775cb-2t7xz   0/1     Completed           0          11m
-flow-demo-84745775cb-2t7xz   0/1     Completed           0          11m
-flow-demo-84745775cb-xd8s5   0/1     ContainerCreating   0          1s
-flow-demo-84745775cb-cgfs6   0/1     ContainerCreating   0          1s
-flow-demo-84745775cb-d7svk   0/1     ContainerCreating   0          1s
-flow-demo-84745775cb-xd8s5   1/1     Running             0          1s
-flow-demo-84745775cb-d7svk   0/1     ContainerCreating   0          1s
-flow-demo-84745775cb-cgfs6   1/1     Running             0          4s
-flow-demo-84745775cb-d7svk   1/1     Running             0          4s
-```
-- Part 5.2 — the stuck pod: `Pending` phase + empty `spec.nodeName`
-  
-```
-NAME                         READY   STATUS    RESTARTS   AGE   IP           NODE              NOMINATED NODE   READINESS GATES
-flow-demo-84745775cb-cgfs6   1/1     Running   0          53m   10.244.1.2   k8s-lab-worker2   <none>           <none>
-flow-demo-84745775cb-d7svk   1/1     Running   0          53m   10.244.1.3   k8s-lab-worker2   <none>           <none>
-flow-demo-84745775cb-qscqv   0/1     Pending   0          0s    <none>       <none>            <none>           <none>
-flow-demo-84745775cb-xd8s5   1/1     Running   0          53m   10.244.2.3   k8s-lab-worker    <none>           <none>
-flow-demo-84745775cb-xl86w   0/1     Pending   0          0s    <none>       <none>            <none>           <none>
-```
-- Part 5.3 — the same pods `Running` after the scheduler returned
-
-```
-NAME                         READY   STATUS    RESTARTS   AGE     IP           NODE              NOMINATED NODE   READINESS GATES
-flow-demo-84745775cb-cgfs6   1/1     Running   0          3h49m   10.244.1.2   k8s-lab-worker2   <none>           <none>
-flow-demo-84745775cb-d7svk   1/1     Running   0          3h49m   10.244.1.3   k8s-lab-worker2   <none>           <none>
-flow-demo-84745775cb-qscqv   1/1     Running   0          175m    10.244.2.5   k8s-lab-worker    <none>           <none>
-flow-demo-84745775cb-xd8s5   1/1     Running   0          3h49m   10.244.2.3   k8s-lab-worker    <none>           <none>
-flow-demo-84745775cb-xl86w   1/1     Running   0          175m    10.244.2.4   k8s-lab-worker    <none>           <none>
-```
-- Part 7.3 — outputs of drills (a)–(d)
-  
-(a)
-[root@2001-4dd4-4c98-0-be24-11ff-fedb-8ed0 ~]# kubectl get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}{"\t"}{.metadata.name}{"\t"}{.spec.nodeName}{"\n"}{end}'
-
-
-```
-default drill-84799678b7-6vmc6  k8s-lab-worker
-default drill-84799678b7-h2ncn  k8s-lab-worker2
-default flow-demo-84745775cb-cgfs6      k8s-lab-worker2
-default flow-demo-84745775cb-d7svk      k8s-lab-worker2
-default flow-demo-84745775cb-qscqv      k8s-lab-worker
-default flow-demo-84745775cb-xd8s5      k8s-lab-worker
-default flow-demo-84745775cb-xl86w      k8s-lab-worker
-kube-system     coredns-589f44dc88-l5dvc        k8s-lab-control-plane
-kube-system     coredns-589f44dc88-l5znz        k8s-lab-control-plane
-kube-system     etcd-k8s-lab-control-plane      k8s-lab-control-plane
-kube-system     kindnet-bgdcx   k8s-lab-worker2
-kube-system     kindnet-ltrlz   k8s-lab-worker
-kube-system     kindnet-zkrgd   k8s-lab-control-plane
-kube-system     kube-apiserver-k8s-lab-control-plane    k8s-lab-control-plane
-kube-system     kube-controller-manager-k8s-lab-control-plane   k8s-lab-control-plane
-kube-system     kube-proxy-4vtzs        k8s-lab-worker2
-kube-system     kube-proxy-dbrjr        k8s-lab-worker
-kube-system     kube-proxy-ppdgc        k8s-lab-control-plane
-kube-system     kube-scheduler-k8s-lab-control-plane    k8s-lab-control-plane
-local-path-storage      local-path-provisioner-855c7b7774-dwljz k8s-lab-control-plane
-```
-
-
-(b)
-[root@2001-4dd4-4c98-0-be24-11ff-fedb-8ed0 ~]# kubectl get pods -n kube-system -o jsonpath='{.items[*].spec.containers[*].image}' | tr ' ' '\n' | sort -u
-```
-docker.io/kindest/kindnetd:v20260528-9350166c
-registry.k8s.io/coredns/coredns:v1.14.2
-registry.k8s.io/etcd:3.6.8-0
-registry.k8s.io/kube-apiserver:v1.36.1
-registry.k8s.io/kube-controller-manager:v1.36.1
-registry.k8s.io/kube-proxy:v1.36.1
-registry.k8s.io/kube-scheduler:v1.36.1
-```
-
-
-
-(c) 
-[root@2001-4dd4-4c98-0-be24-11ff-fedb-8ed0 ~]# kubectl get pods -A --field-selector status.phase!=Running
-
-`No resources found`
-
-
-
-  (d)
-[root@2001-4dd4-4c98-0-be24-11ff-fedb-8ed0 ~]# kubectl get nodes -o jsonpath='{range .items[*]}{.metadata.name}{"\t"}{.status.allocatable.memory}{"\n"}{end}'
-
-```
-k8s-lab-control-plane   2777328Ki
-k8s-lab-worker  2777328Ki
-k8s-lab-worker2 2777328Ki
-```
-  
-- Part 7.4 — `kubectl top nodes` working after the metrics-server fix
-
-  
-
-[root@2001-4dd4-4c98-0-be24-11ff-fedb-8ed0 ~]# kubectl top nodes
-
-```
-NAME                    CPU(cores)   CPU%   MEMORY(bytes)   MEMORY%
-k8s-lab-control-plane   61m          3%     832Mi           30%
-k8s-lab-worker          20m          1%     363Mi           13%
-k8s-lab-worker2         18m          0%     326Mi           12%
-```
+- Part 2.2 — selector drills (a)–(c)
+- Part 2.4 — pod list before/after the relabel (showing the replacement + orphan)
+- Part 3.2 — `kubectl get backups` with your printer columns; the defaulted `retentionDays`
+- Part 3.3 — the schema rejection error for `bad-backup`
+- Part 3.4 — `kubectl get backups` after CRD deletion
+- Part 4 — the four-pod phase/state table's raw outputs
+- Part 5.2 — `kubectl get endpoints probed` before, during, and after the readiness flip
+- Part 5.3 — `slow-start` restart loop evidence AND `slow-start-fixed` reaching Running with 0 restarts
+- Part 6 — `ordered-app` stuck at `Init:0/1`, then Running after the service appeared
+- Part 7.1 — the QoS custom-columns output
+- Part 7.2 — the `OOMKilled` reason
 
 ## 4. One trade-off I had to make
 
